@@ -1,0 +1,14 @@
+# Application settings, kept outside the image so they can change
+# without rebuilding it. Injected as environment variables (envFrom).
+apiVersion: v1
+kind: ConfigMap
+metadata:
+  name: m351-web-config
+  labels:
+    app: m351-web
+    app.kubernetes.io/name: m351-web
+    app.kubernetes.io/part-of: m351-miniproject2
+data:
+  APP_TITLE: "M351 Micro-Cloud"
+  APP_MESSAGE: "Hello from a load-balanced Kubernetes pod!"
+  APP_VERSION: "1.0"
