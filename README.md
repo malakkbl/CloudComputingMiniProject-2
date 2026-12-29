@@ -19,7 +19,8 @@ m351-miniproject2/
 │   ├── deployment.yaml     3 replicas, Downward API, probes, limits
 │   └── service.yaml        NodePort Service, port 80 -> 5000
 ├── scripts/
-│   ├── common.sh           shared settings and helpers
+│   ├── common.sh           shared settings, helpers, macOS/WSL detection
+│   ├── 00-check-env.sh     check the machine before Task 1
 │   ├── 01-start-cluster.sh Task 1
 │   ├── 02-build-image.sh   build the image inside Minikube
 │   ├── 03-deploy.sh        Task 2
@@ -28,24 +29,75 @@ m351-miniproject2/
 │   ├── 06-self-healing.sh  Task 5
 │   └── 99-cleanup.sh
 ├── tests/test_app.py       unit tests of the Flask app
+├── .gitattributes          force Unix line endings (Windows teammate)
+├── .editorconfig           same file format in every editor
 └── Makefile
 ```
 
-## Prerequisites (macOS)
+## One setup for the whole team
+
+The app image (`app/Dockerfile`) is Linux and identical on every machine.
+Minikube runs on each laptop's Docker Desktop, and **the same bash scripts**
+drive everything:
+
+| Teammate | Where to run the scripts |
+|----------|--------------------------|
+| macOS    | Terminal                 |
+| Windows  | **Ubuntu on WSL2** (not PowerShell, not Git Bash) |
+
+### macOS setup
 
 ```bash
 brew install minikube kubectl
-open -a Docker            # Docker Desktop must be running
+open -a Docker                      # Docker Desktop must be running
 ```
 
-The image and manifests are OS-independent. The scripts are plain bash and also
-run on Linux and on Windows under WSL.
+### Windows setup (WSL2)
+
+1. **Install WSL2 with Ubuntu.** In PowerShell *as Administrator*, run the
+   command below, then reboot and open the **Ubuntu** app once to create a user.
+   ```powershell
+   wsl --install -d Ubuntu
+   ```
+2. **Docker Desktop.** Install it, then go to *Settings → General* and check
+   *Use the WSL 2 based engine*. In *Settings → Resources → WSL integration*,
+   enable **Ubuntu**, then click *Apply & restart*.
+3. **Install the Linux tools inside Ubuntu.** These are the official
+   minikube and kubectl install commands for Linux x86-64:
+   ```bash
+   sudo apt update && sudo apt install -y curl make unzip dos2unix
+   curl -LO https://storage.googleapis.com/minikube/releases/latest/minikube-linux-amd64
+   sudo install minikube-linux-amd64 /usr/local/bin/minikube && rm minikube-linux-amd64
+   curl -LO "https://dl.k8s.io/release/$(curl -L -s https://dl.k8s.io/release/stable.txt)/bin/linux/amd64/kubectl"
+   sudo install -m 0755 kubectl /usr/local/bin/kubectl && rm kubectl
+   docker info                        # must work from Ubuntu (WSL integration)
+   ```
+4. **Put the project in the Linux home**, not on `C:` (`/mnt/c/...`). It runs
+   faster there and avoids permission and line-ending problems.
+   ```bash
+   cp /mnt/c/Users/<you>/Downloads/m351-miniproject2.zip ~ && cd ~
+   unzip m351-miniproject2.zip && cd m351-miniproject2
+   ```
+   If you use git, clone it from inside Ubuntu (`.gitattributes` keeps the
+   files in Unix format).
+
+### Both of you: check the machine first
+
+```bash
+bash scripts/00-check-env.sh
+```
+
+This script checks the tools, Docker Desktop, the line endings and, on WSL,
+the project location. If any bash script fails with `$'\r': command not found`,
+the files got Windows line endings. Fix them with:
+`dos2unix scripts/*.sh k8s/*.yaml app/* Makefile`
 
 ## Run it
 
 With the scripts (each prints the exact command it runs):
 
 ```bash
+bash scripts/00-check-env.sh         # check the machine
 bash scripts/01-start-cluster.sh     # Task 1
 bash scripts/02-build-image.sh
 bash scripts/03-deploy.sh            # Task 2
@@ -88,9 +140,11 @@ kubectl get pods
 
 ## Notes
 
-- **macOS tunnel.** With the docker driver on macOS, `minikube service --url`
-  keeps running and the URL works only while it runs. The scripts handle this
-  by starting it in the background and closing it at the end.
+- **Tunnel (macOS and WSL).** With the docker driver, `minikube service --url`
+  keeps running and the URL (`http://127.0.0.1:<port>`) works only while it
+  runs. The scripts start it in the background and close it at the end. By
+  hand, leave it open and use a second terminal. On WSL2 the same URL also
+  opens in the Windows browser.
 - **Browser vs curl.** `curl` opens a new connection per request, so successive
   requests reach different pods. A browser reuses its connection (keep-alive),
   so refreshing may show the same pod several times in a row.

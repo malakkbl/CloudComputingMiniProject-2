@@ -2,12 +2,11 @@
 # Task 1 - Start the single-node Minikube cluster and show it is ready.
 source "$(dirname "$0")/common.sh"
 
-require docker minikube kubectl
+require minikube kubectl
+require_docker
 
 banner "Task 1 - Start Minikube (single node)"
-
-docker info >/dev/null 2>&1 || fail "Docker is not running (macOS: open -a Docker, then retry)"
-ok "Docker is running"
+ok "Docker is running (platform: $PLATFORM)"
 
 run minikube start --driver=docker
 run minikube status

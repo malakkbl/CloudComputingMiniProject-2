@@ -1,8 +1,10 @@
-# Shortcuts for the numbered scripts. `make all` runs Tasks 1 -> 5 in order.
-.PHONY: all start build deploy expose loadbalance heal test clean stop destroy
+# Shortcuts for the numbered scripts. `make all` runs the check, then Tasks 1 -> 5.
+# macOS: make is preinstalled.  WSL/Ubuntu: sudo apt install -y make
+.PHONY: all check start build deploy expose loadbalance heal test clean stop destroy
 
-all: start build deploy loadbalance heal
+all: check start build deploy loadbalance heal
 
+check:        ; bash scripts/00-check-env.sh
 start:        ; bash scripts/01-start-cluster.sh
 build:        ; bash scripts/02-build-image.sh
 deploy:       ; bash scripts/03-deploy.sh
